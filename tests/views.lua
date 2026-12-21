@@ -59,10 +59,13 @@ local title = w.handlers["format-tab-title"]
 local tabinfo = { tab_id = 9, active_pane = { pane_id = 2, title = "Terminal" } }
 local function prefix()
 	local result = title(tabinfo, nil, nil, nil, nil, 50)
-	return type(result) == "table" and result[1].Background.Color
+	if type(result) == "table" then
+		assert(result[2].Text == "▎" and result[3].Foreground.Color == "Default")
+		return result[1].Foreground.Color
+	end
 end
 w.menu("Toggle Zen mode")
-assert(prefix() == "#fb4934")
+assert(prefix() == "#e6ae68")
 w.run("a")
 assert(activated == 2 and focused)
 panes[2].activate = function()
@@ -140,7 +143,7 @@ update(111, { { id = "555555555555555555555555", kind = "codex", phase = "workin
 tabinfo.active_pane.pane_id = 1
 assert(not prefix())
 w.menu("Toggle Zen mode")
-assert(prefix() == "#d79921")
+assert(prefix() == "#83a598")
 panes[2] = source(99)
 assert(#health() == 1 and health()[1].label:find("Connected"))
 w.GLOBAL.agent_desk_v1_1.received = os.time() - 30
@@ -173,8 +176,8 @@ tick(win, p)
 assert(w.GLOBAL.agent_desk_tab_9 == nil)
 w.payload = { v = 1, server = string.rep("6", 24), seq = 1, waiting = 0, running = 1, unread = 0 }
 w.handlers["user-var-changed"](win, p, "TMUX_AGENT_DESK_V1", "fixture")
-assert(prefix() == "#d79921")
-assert(not title(tabinfo, nil, nil, nil, nil, 50)[5].Text:match("%d"))
+assert(prefix() == "#83a598")
+assert(not title(tabinfo, nil, nil, nil, nil, 50)[4].Text:match("%d"))
 local status
 win.set_right_status = function(_, value)
 	status = value
@@ -204,6 +207,7 @@ assert(#choices == 3 and choices[1].label:find("7 waiting   1 running"))
 assert(choices[2].label:find("approval") and choices[3].label:find("+7 more in tmux", 1, true))
 w.payload = { v = 1, server = string.rep("6", 24), seq = 4, waiting = 0, running = 0, unread = 1, oldest_unread_s = 0 }
 w.handlers["user-var-changed"](win, p, "TMUX_AGENT_DESK_V1", "fixture")
+assert(prefix() == "#8ec07c")
 w.menu("Settle or restore server")
 assert(win.last.choices[1].label:find("requires full detail") and not w.GLOBAL.agent_desk_v1_1.settled)
 w.payload.seq, w.payload.total, w.payload.omitted = 5, 1, 0

@@ -95,7 +95,7 @@ Each template defines a named local tmux session and an ordered list of windows.
 
 ## Appearance
 
-The tab strip uses red for waiting, teal for unread and amber for working. Explicit tab titles take precedence. Git branch information comes from the recent changes cache. Zen mode keeps waiting visible across windows while hiding other indicators. The inbox, timeline and attention shortcut remain available.
+The `▎` tab marker uses soft amber for waiting, sage green for unread and muted blue for working. Explicit tab titles take precedence. Git branch information comes from the recent changes cache. Zen mode keeps waiting visible across windows while hiding other indicators. The inbox, timeline and attention shortcut remain available.
 
 Set `tabs = false` to keep your tab formatter and `status = false` to keep your right status. A custom handler can call `desk.tab_prefix(tab)` for format items or `desk.right_summary(window)` for formatted text. `desk.commands(window, pane)` returns palette entries.
 

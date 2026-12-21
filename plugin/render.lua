@@ -1,5 +1,5 @@
 local M = {}
-local colors = { "#fb4934", "#689d6a", "#d79921" }
+local colors = { "#e6ae68", "#8ec07c", "#83a598" }
 function M.new(ctx)
 	local w, inbox, state = ctx.w, ctx.inbox, ctx.state
 	local R = {}
@@ -16,10 +16,9 @@ function M.new(ctx)
 		if frame then
 			local rank, age = state.priority(frame)
 			if visible(rank) then
-				table.insert(parts, { Background = { Color = colors[rank] } })
-				table.insert(parts, { Text = "  " })
-				table.insert(parts, { Attribute = { Intensity = "Normal" } })
-				table.insert(parts, { Background = { Color = "Default" } })
+				table.insert(parts, { Foreground = { Color = colors[rank] } })
+				table.insert(parts, { Text = "▎" })
+				table.insert(parts, { Foreground = { Color = "Default" } })
 				local elapsed = age and inbox.duration(age + ctx.now() - frame.received) .. " " or ""
 				table.insert(parts, { Text = " " .. elapsed })
 			end
@@ -42,7 +41,7 @@ function M.new(ctx)
 		if #prefix == 0 then
 			return w.truncate_right(" " .. label .. " ", max_width)
 		end
-		table.insert(prefix, { Text = w.truncate_right(label .. " ", math.max(1, max_width - 9)) })
+		table.insert(prefix, { Text = w.truncate_right(label .. " ", math.max(1, max_width - 8)) })
 		return prefix
 	end
 	function R.right_summary()
