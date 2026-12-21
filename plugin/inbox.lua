@@ -161,7 +161,7 @@ function M.new(ctx)
 					g.pin and "* " or "",
 					g.name,
 					g.phase,
-					g.rank < 4 and duration(g.age) or "",
+					g.age and duration(g.age) or "",
 					x.waiting,
 					x.running,
 					x.unread
@@ -213,12 +213,20 @@ function M.new(ctx)
 		if not g then
 			return ui.message(win, pane, "No active feed in this pane")
 		end
-		if field == "settled" and not state.can_settle(g.frame) then
-			return ui.message(win, pane, "Only quiet or individually identified completed work can be settled")
+		local value = true
+		if field == "settled" then
+			value = state.settlement_key(g.frame)
+			if not value then
+				return ui.message(
+					win,
+					pane,
+					"Resolve waits first. Settling one unread completion requires full detail and a notice ID."
+				)
+			end
 		end
 		for _, v in ipairs(g.views) do
 			local frame = v.frame
-			frame[field] = not g[field]
+			frame[field] = not g[field] and value
 			store[key(v.id)] = frame
 		end
 	end

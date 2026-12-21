@@ -9,25 +9,33 @@ function M.priority(x)
 	if x.running > 0 then
 		return 3, x.run_age, "RUN"
 	end
-	return 4, 0, "IDLE"
+	return 4, nil, "IDLE"
 end
 function M.agent_phase(row)
 	return row.phase == "idle" and row.unread and "done" or row.phase
 end
-local function done_id(x)
+function M.settlement_key(x)
+	if x.waiting > 0 then
+		return nil
+	end
+	if x.unread == 0 then
+		return true
+	end
 	if x.unread == 1 and x.rows and #x.rows == x.total then
 		for _, row in ipairs(x.rows) do
-			if row.phase == "idle" and row.unread then
-				return row.completion
+			if row.unread then
+				return row.notice_id
 			end
 		end
 	end
 end
-function M.can_settle(x)
-	return x.waiting == 0 and (x.unread == 0 or done_id(x) ~= nil)
-end
 local function changed(a, b)
-	return a.waiting ~= b.waiting or a.unread ~= b.unread or a.running ~= b.running or done_id(a) ~= done_id(b)
+	return a.waiting ~= b.waiting or a.unread ~= b.unread or a.running ~= b.running
+end
+local function row_changed(prior, row)
+	return prior.phase ~= row.phase
+		or prior.unread ~= row.unread
+		or (prior.notice_id and row.notice_id and prior.notice_id ~= row.notice_id)
 end
 function M.receive(old, frame, fresh)
 	if old and old.server == frame.server then
@@ -35,7 +43,7 @@ function M.receive(old, frame, fresh)
 			return nil
 		end
 		frame.pin = old.pin
-		if fresh and not changed(old, frame) and M.can_settle(frame) then
+		if fresh and old.settled and not changed(old, frame) and old.settled == M.settlement_key(frame) then
 			frame.settled = old.settled
 		end
 		frame.events = {}
@@ -66,12 +74,7 @@ function M.receive(old, frame, fresh)
 		end
 		for _, row in ipairs(frame.rows) do
 			local prior = before[row.id]
-			if
-				(
-					prior
-					and (prior.phase ~= row.phase or prior.unread ~= row.unread or prior.completion ~= row.completion)
-				) or (not prior and #old.rows == old.total)
-			then
+			if (prior and row_changed(prior, row)) or (not prior and #old.rows == old.total) then
 				append("agent-" .. row.id, row.kind .. " " .. M.agent_phase(row))
 			end
 		end
@@ -86,7 +89,7 @@ local function first(a, b)
 		return a.pin
 	end
 	if a.age ~= b.age then
-		return a.age > b.age
+		return (a.age or -1) > (b.age or -1)
 	end
 	return a.pane < b.pane
 end
@@ -114,11 +117,16 @@ function M.groups(sources, now)
 	for _, g in ipairs(result) do
 		local rank, age, phase = M.priority(g.frame)
 		g.rank, g.phase = rank, phase
-		g.age = rank < 4 and (age + now - g.frame.received) or 0
-		g.settled = M.can_settle(g.frame)
+		g.age = age and (age + now - g.frame.received)
+		local key = M.settlement_key(g.frame)
+		g.settled = key ~= nil and g.frame.settled == key
 		for _, view in ipairs(g.views) do
-			if not view.frame.settled or changed(view.frame, g.frame) then
-				g.settled = false
+			local x = view.frame
+			if x.seq == g.frame.seq and (x.rows or not g.frame.rows) then
+				if x.settled ~= key or M.settlement_key(x) ~= key then
+					g.settled = false
+					break
+				end
 			end
 		end
 	end

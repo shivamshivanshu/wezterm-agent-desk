@@ -20,7 +20,8 @@ function M.new(ctx)
 				table.insert(parts, { Text = "  " })
 				table.insert(parts, { Attribute = { Intensity = "Normal" } })
 				table.insert(parts, { Background = { Color = "Default" } })
-				table.insert(parts, { Text = " " .. inbox.duration(age + ctx.now() - frame.received) .. " " })
+				local elapsed = age and inbox.duration(age + ctx.now() - frame.received) .. " " or ""
+				table.insert(parts, { Text = " " .. elapsed })
 			end
 		end
 		return parts
@@ -49,9 +50,10 @@ function M.new(ctx)
 		if not g or not visible(g.rank) then
 			return ""
 		end
+		local elapsed = g.age and " " .. inbox.duration(g.age) or ""
 		return w.format({
 			{ Foreground = { Color = colors[g.rank] } },
-			{ Text = " " .. g.name .. "  " .. g.phase .. " " .. inbox.duration(g.age) .. "  " },
+			{ Text = " " .. g.name .. "  " .. g.phase .. elapsed .. "  " },
 		})
 	end
 	function R.update(win, pane)

@@ -1,1 +1,1 @@
-{"version":1,"server":"host_one","seq":2,"waiting":0,"unread":1,"unread_age":2,"running":0,"total":1,"rows":[{"kind":"claude","id":"a","phase":"idle","age":2,"unread":true,"completion":"done_1"}]}
+{"v":1,"server":"0123456789abcdef01234567","seq":2,"waiting":0,"running":0,"unread":1,"oldest_waiting_s":null,"oldest_unread_s":2,"total":1,"rows":[{"id":"aaaaaaaaaaaaaaaaaaaaaaaa","kind":"claude","phase":"idle","unread":true,"reason":null,"elapsed_s":2,"notice_id":"222222222222222222222222"}],"omitted":0,"oldest_running_s":null}

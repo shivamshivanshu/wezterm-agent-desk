@@ -39,12 +39,20 @@ w.gui.gui_window_for_mux_window = function(id)
 	}
 end
 local function receive(id, server, waiting)
-	w.payload = { version = 1, server = server, seq = 1, waiting = waiting, running = 0, unread = 0, wait_age = id }
+	w.payload = {
+		v = 1,
+		server = server,
+		seq = 1,
+		waiting = waiting,
+		running = 0,
+		unread = 0,
+		oldest_waiting_s = waiting > 0 and id or nil,
+	}
 	w.handlers["user-var-changed"](win, panes[id], "TMUX_AGENT_DESK_V1", "fixture")
 end
-receive(1, "mac", 0)
-receive(2, "remote", 1)
-receive(3, "remote", 1)
+receive(1, "111111111111111111111111", 0)
+receive(2, "222222222222222222222222", 1)
+receive(3, "222222222222222222222222", 1)
 w.menu("Agent inbox · connected servers")
 assert(#win.last.choices == 2 and win.last.choices[1].label:match("WAIT"))
 local title = w.handlers["format-tab-title"]
@@ -87,29 +95,34 @@ assert(not activated)
 assert(win.last.choices[1].label:match("No live"))
 local function update(seq, rows)
 	w.payload = {
-		version = 1,
-		server = "mac",
+		v = 1,
+		server = "111111111111111111111111",
 		seq = seq,
 		waiting = 0,
 		running = rows[1] and rows[1].phase == "working" and 1 or 0,
-		run_age = 4,
+		omitted = 0,
 		unread = 0,
 		total = #rows,
 		rows = rows,
 	}
 	w.handlers["user-var-changed"](win, p, "TMUX_AGENT_DESK_V1", "fixture")
 end
-update(2, { { id = "agent", kind = "codex", phase = "idle", unread = false, age = 4 } })
+update(2, { { id = "444444444444444444444444", kind = "codex", phase = "idle", unread = false, elapsed_s = 4 } })
 w.menu("Agent inbox · connected servers")
 assert(#win.last.choices == 2)
 update(3, {})
 w.select(2)
 assert(not activated and win.last.choices[1].label:find("no longer"))
 for seq = 4, 110 do
-	update(
-		seq,
-		{ { id = "agent", kind = "codex", phase = seq % 2 == 0 and "idle" or "working", unread = false, age = 4 } }
-	)
+	update(seq, {
+		{
+			id = "444444444444444444444444",
+			kind = "codex",
+			phase = seq % 2 == 0 and "idle" or "working",
+			unread = false,
+			elapsed_s = 4,
+		},
+	})
 end
 disconnect(1)
 assert(#timeline() == 100)
@@ -123,7 +136,7 @@ local cleared = w.GLOBAL.agent_desk_v1_1
 assert(cleared.cleared and cleared.received > 0 and health()[1].label:find("Disconnected"))
 update(110, {})
 assert(health()[1].label:find("Disconnected"))
-update(111, { { id = "a", kind = "codex", phase = "working", age = 0, unread = false } })
+update(111, { { id = "555555555555555555555555", kind = "codex", phase = "working", elapsed_s = 0, unread = false } })
 tabinfo.active_pane.pane_id = 1
 assert(not prefix())
 w.menu("Toggle Zen mode")
@@ -142,9 +155,10 @@ win.mux_window = function()
 end
 win.set_right_status = function() end
 panes = { p, source(2), source(3) }
-w.payload = { version = 1, server = "remote", seq = 2, waiting = 1, wait_age = 4, running = 0, unread = 0 }
+w.payload =
+	{ v = 1, server = "222222222222222222222222", seq = 2, waiting = 1, oldest_waiting_s = 4, running = 0, unread = 0 }
 w.handlers["user-var-changed"](win, panes[2], "TMUX_AGENT_DESK_V1", "fixture")
-receive(3, "other", 1)
+receive(3, "333333333333333333333333", 1)
 local tick = w.handlers["update-status"]
 tick(win, p)
 local cached = w.GLOBAL.agent_desk_tab_9
@@ -157,4 +171,56 @@ assert(w.GLOBAL.agent_desk_tab_9.id == 3)
 panes = { p }
 tick(win, p)
 assert(w.GLOBAL.agent_desk_tab_9 == nil)
+w.payload = { v = 1, server = string.rep("6", 24), seq = 1, waiting = 0, running = 1, unread = 0 }
+w.handlers["user-var-changed"](win, p, "TMUX_AGENT_DESK_V1", "fixture")
+assert(prefix() == "#d79921")
+assert(not title(tabinfo, nil, nil, nil, nil, 50)[5].Text:match("%d"))
+local status
+win.set_right_status = function(_, value)
+	status = value
+end
+tick(win, p)
+assert(status:find("RUN") and not status:match("RUN%s+%d"))
+w.menu("Agent inbox · connected servers")
+assert(win.last.choices[1].label:find("RUN") and not win.last.choices[1].label:match("RUN%s+%d+s"))
+w.menu("Settle or restore server")
+assert(w.GLOBAL.agent_desk_v1_1.settled)
+w.payload.seq = 2
+w.payload.waiting = 1
+w.payload.oldest_waiting_s = 0
+w.handlers["user-var-changed"](win, p, "TMUX_AGENT_DESK_V1", "fixture")
+assert(not w.GLOBAL.agent_desk_v1_1.settled)
+w.payload.seq = 3
+w.payload.total = 8
+w.payload.waiting = 7
+w.payload.omitted = 7
+w.payload.rows = {
+	{ id = string.rep("c", 24), kind = "codex", phase = "waiting", reason = "approval", elapsed_s = 0, unread = false },
+}
+w.handlers["user-var-changed"](win, p, "TMUX_AGENT_DESK_V1", "fixture")
+w.menu("Agent inbox · connected servers")
+local choices = win.last.choices
+assert(#choices == 3 and choices[1].label:find("7 waiting   1 running"))
+assert(choices[2].label:find("approval") and choices[3].label:find("+7 more in tmux", 1, true))
+w.payload = { v = 1, server = string.rep("6", 24), seq = 4, waiting = 0, running = 0, unread = 1, oldest_unread_s = 0 }
+w.handlers["user-var-changed"](win, p, "TMUX_AGENT_DESK_V1", "fixture")
+w.menu("Settle or restore server")
+assert(win.last.choices[1].label:find("requires full detail") and not w.GLOBAL.agent_desk_v1_1.settled)
+w.payload.seq, w.payload.total, w.payload.omitted = 5, 1, 0
+w.payload.rows = {
+	{
+		id = string.rep("a", 24),
+		kind = "codex",
+		phase = "idle",
+		elapsed_s = 0,
+		unread = true,
+		notice_id = string.rep("b", 24),
+	},
+}
+w.handlers["user-var-changed"](win, p, "TMUX_AGENT_DESK_V1", "fixture")
+w.menu("Settle or restore server")
+assert(w.GLOBAL.agent_desk_v1_1.settled == w.payload.rows[1].notice_id)
+w.payload.seq, w.payload.rows, w.payload.total, w.payload.omitted = 6, nil, nil, nil
+w.handlers["user-var-changed"](win, p, "TMUX_AGENT_DESK_V1", "fixture")
+assert(not w.GLOBAL.agent_desk_v1_1.settled)
 print("views OK")

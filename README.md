@@ -2,7 +2,7 @@
 
 Switch projects, find tabs across windows and return to the pane you were using before an agent needed attention.
 
-Agent Desk runs inside WezTerm. The launcher and navigation work on their own. **Live agent status requires a separate publisher** on each monitored host. This repository includes the receiver and a demo with synthetic events.
+Agent Desk runs inside WezTerm. The launcher and navigation work on their own. **Live agent status requires a separate publisher** on each monitored host. [Enable the tmux-agent-monitor feed](FEED.md#agent-feed-v1) on each attachment. The demo uses synthetic events.
 
 | Task | What you need |
 | --- | --- |

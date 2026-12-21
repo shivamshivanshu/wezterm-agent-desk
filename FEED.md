@@ -1,21 +1,30 @@
-# Agent Desk integration contracts
+# Agent Desk integration
 
-Agent Desk consumes status updates and optional local previews from a separate monitor. This repository provides the receiver, [test fixtures](tests/fixtures) and a [demo publisher](example/demo.sh) with synthetic data. Compatibility with a production monitor still needs end-to-end verification.
+## Agent feed v1
 
-## Terminal feed v1
+Agent Desk reads the [tmux-agent-monitor contract](https://github.com/shivamshivanshu/tmux-agent-monitor/blob/main/docs/agent-feed-v1.md). The publisher owns the schema and reference fixtures. The earlier Agent Desk draft is unsupported.
 
-Publish one complete snapshot using OSC 1337 SetUserVar with variable name `TMUX_AGENT_DESK_V1`. The value is standard base64 of UTF-8 JSON, no line wrapping, at most 2,304 decoded bytes. See [waiting](tests/fixtures/waiting.json) and [completion](tests/fixtures/done.json). Send an empty value to clear. [WezTerm user variables](https://wezterm.org/recipes/passing-data.html) are visible to the terminal, so omit private data.
+Run one command in the monitor checkout **inside the tmux attachment you want to publish**. On a TPM install, use these paths.
 
-~~~json
-{"version":1,"server":"host_a_7f3","seq":42,"waiting":1,"wait_age":7,"running":3,"run_age":50,"unread":0}
+~~~sh
+~/.tmux/plugins/tmux-agent-monitor/bin/agent-monitor wezterm summary
+~/.tmux/plugins/tmux-agent-monitor/bin/agent-monitor wezterm detail
+~/.tmux/plugins/tmux-agent-monitor/bin/agent-monitor wezterm off
 ~~~
 
-* `server` is a short opaque instance ID. Generate a fresh one on server restart. Use the same ID across attached clients. Never send hostnames or socket paths. A terminal can spoof another server's summary. Do not rely on these messages for authorization.
-* `seq` strictly increases per snapshot including heartbeats. Use the same sequence for all clients receiving that snapshot. Publish on changes, attach and roughly every 10 seconds. The GUI expires a view after 30 seconds without a fresh frame. It uses the latest live counts per server, never the sum of multiple attachments.
-* `waiting`, `unread` and `running` are nonnegative integer counts of distinct physical panes in those states, up to 100,000. `wait_age` and `unread_age` give the oldest matching age in whole seconds, required for nonzero counts. `run_age` is optional. Age limit is 315,360,000 seconds.
-* Optional `rows` contains up to 12 agents in priority order and requires `total`, the full agent count before truncation. Each row has an opaque unique `id`, `kind` (claude or codex), `phase` (working, waiting, idle, suspended or unknown), boolean `unread` and integer `age`. Optional `reason` is permission, question, trust or other. Optional `completion` is a unique occurrence ID for an unseen completion. All opaque IDs are 1–64 ASCII letters, digits, hyphens or underscores. Each heartbeat repeats the same completion ID until the event is superseded.
-* Do not include prompts, credentials, Git data or any commands. No reverse command channel. Plain SSH can carry the terminal sequence, but hidden tmux panes cannot ordinarily pass it through. An opt-in publisher must use a verified attached client's terminal output, exclude control clients and handle disconnects safely. Do not enable unrestricted passthrough.
-* The demonstration script writes to the terminal in which it runs. It does not register an exporter, connect to tmux or access live agents.
+Choose summary for counts and the oldest outstanding requests, detail for individual agent rows, or off to stop. Repeat separately on each host, including inside SSH. A new attachment or monitor reload requires a fresh opt-in. See [transport and client selection](https://github.com/shivamshivanshu/tmux-agent-monitor/blob/main/docs/wezterm.md) for multiple viewers.
+
+The receiver accepts at most 2,304 decoded bytes, 100,000 agents and 12 visible rows. It expires a view after 30 seconds without a new snapshot. The optional `oldest_running_s` includes hidden agents. With older v1 frames, the receiver derives this age only when all working rows are visible. A changed `notice_id` distinguishes two requests from the same agent.
+
+**Settle** can fold a single unread completion if detail is complete, its notice ID is present and no agents are waiting. A new ID, newer summary, incomplete detail or gap restores visibility. Settlement is local and leaves tmux unread state unchanged. Agent Desk never generates desktop alerts from snapshots. The monitor can separately send [opt-in terminal notifications](https://github.com/shivamshivanshu/tmux-agent-monitor/blob/main/docs/wezterm.md#optional-alerts).
+
+A user-initiated jump focuses a terminal. Use the monitor's attention command inside tmux to reach an agent pane.
+
+The demonstration script sends synthetic frames and clears them on exit. To verify current and legacy v1 fixtures against a local monitor checkout, run this from the Agent Desk root.
+
+~~~sh
+MONITOR_ROOT=/absolute/path/to/tmux-agent-monitor bash tests/check.sh
+~~~
 
 ## Optional local preview v1
 

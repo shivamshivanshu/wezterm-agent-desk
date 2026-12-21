@@ -103,7 +103,7 @@ Set `tabs = false` to keep your tab formatter and `status = false` to keep your 
 
 ### Live status and preview
 
-The [feed contract](FEED.md) describes the separate publisher. A summary provides counts. Optional detail rows provide individual agent states. **Name this view** sets a local label. **Pin** promotes a server within its priority group. **Settle** folds eligible entries into **Earlier**. A waiting request stays visible. The activity timeline displays up to 100 recent events in memory.
+The [feed contract](FEED.md) describes the separate publisher. A summary provides counts. Optional detail rows provide individual agent states. **Name this view** sets a local label. **Pin** promotes a server within its priority group. **Settle** folds eligible entries into **Earlier**. Waiting requests stay visible. You can settle running-only servers or one unread completion with complete detail and a notice ID. A new request or completion brings the server back. The activity timeline displays up to 100 recent events in memory.
 
 For local preview, set `preview_command` to an argument array for a trusted executable implementing [preview v1](FEED.md#optional-local-preview-v1). The viewer displays a snapshot in a temporary terminal. Treat the contents and scrollback as sensitive. For remote agents, use the remote monitor's own preview action.
 
