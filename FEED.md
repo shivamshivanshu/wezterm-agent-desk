@@ -1,6 +1,6 @@
 # Agent Desk integration contracts
 
-These are the consumer's expected interfaces for a separate monitor. They are proposals until tested against the actual publisher.
+Agent Desk consumes status updates and optional local previews from a separate monitor. This repository provides the receiver, [test fixtures](tests/fixtures) and a [demo publisher](example/demo.sh) with synthetic data. Compatibility with a production monitor still needs end-to-end verification.
 
 ## Terminal feed v1
 
