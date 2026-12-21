@@ -2,6 +2,8 @@
 
 Call `desk.apply_to_config(config, options)` once, after defining your leader and key bindings. Choose either the [plugin manager](README.md#install) or a local checkout.
 
+If the plugin manager has multiple Agent Desk checkouts, set `root` to the absolute path of the one you loaded. This keeps the Lua modules and Python helper in the same checkout.
+
 ## Local checkout
 
 Adjust `root` to point to a trusted checkout. This loads the Lua files directly, which is useful during development.

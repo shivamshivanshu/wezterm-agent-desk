@@ -215,4 +215,26 @@ local _, mapped = mock.load(
 	{ { key = "mapped:w", mods = "LEADER", action = "existing" } }
 )
 assert(#mapped.keys == 4 and mapped.keys[1].action == "existing")
+local host = mock.load()
+local installed = { { plugin_dir = "." } }
+host.plugin = {
+	list = function()
+		return installed
+	end,
+}
+local managed = dofile("plugin/init.lua")
+assert(managed.apply_to_config({}).actions.menu)
+installed[2] = { plugin_dir = "/another/agent-desk" }
+local open = io.open
+io.open = function(path, mode)
+	if path == "/another/agent-desk/plugin/agent_desk.lua" then
+		return open("plugin/agent_desk.lua", mode)
+	end
+	return open(path, mode)
+end
+local ambiguous = dofile("plugin/init.lua")
+local ok, err = pcall(ambiguous.apply_to_config, {})
+io.open = open
+assert(not ok and err:find("multiple", 1, true) and err:find("root", 1, true))
+assert(ambiguous.apply_to_config({}, { root = "." }).actions.inbox)
 print("actions OK")

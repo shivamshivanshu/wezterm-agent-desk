@@ -6,14 +6,18 @@ local function locate(root)
 	if root then
 		return root:gsub("/+$", "")
 	end
+	local found
 	for _, plugin in ipairs(wezterm.plugin.list()) do
 		local marker = io.open(plugin.plugin_dir .. "/plugin/agent_desk.lua", "r")
 		if marker then
 			marker:close()
-			return plugin.plugin_dir
+			if found and found ~= plugin.plugin_dir then
+				error("Found multiple Agent Desk checkouts. Set root to the checkout you want to use")
+			end
+			found = plugin.plugin_dir
 		end
 	end
-	error("Set agent desk root to the absolute path of the checkout")
+	return assert(found, "Set agent desk root to the absolute path of the checkout")
 end
 
 function M.apply_to_config(config, opts)
