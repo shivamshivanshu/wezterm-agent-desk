@@ -70,7 +70,7 @@ w.on("update-status", function(win, pane)
 					w = w,
 					store = w.GLOBAL,
 					text = ctx.text,
-					ui = { pick = select_original, focus = ui.focus, message = ui.message },
+					ui = { pick = select_original, focus = ui.focus, message = ui.message, visit_tabs = ui.visit_tabs },
 				})
 				nav.overview(win, pane)
 			end)

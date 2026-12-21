@@ -1,5 +1,5 @@
 local mock = require("tests.mock")
-local w, cfg, win, p = mock.load()
+local w, _, win, p = mock.load()
 local activated, focused
 local function source(id)
 	return {
@@ -64,15 +64,9 @@ w.run("a")
 assert(activated == 3)
 local function timeline()
 	scans = 0
-	w.run("o")
-	for _, choice in ipairs(win.last.choices) do
-		if choice.label == "Activity timeline" then
-			w.select(choice.id)
-			assert(scans == 1, "timeline rescanned the mux " .. scans .. " times")
-			return win.last.choices
-		end
-	end
-	error("missing timeline")
+	w.menu("Activity timeline")
+	assert(scans == 1, "timeline rescanned the mux " .. scans .. " times")
+	return win.last.choices
 end
 local function disconnect(id)
 	w.handlers["user-var-changed"](win, panes[id], "TMUX_AGENT_DESK_V1", "")
@@ -122,14 +116,8 @@ assert(#timeline() == 100)
 w.run("g")
 assert(win.last.choices[1].label:find("No fresh"))
 local function health()
-	w.run("o")
-	for _, row in ipairs(win.last.choices) do
-		if row.label == "Connection health" then
-			w.select(row.id)
-			return win.last.choices
-		end
-	end
-	error("health action missing")
+	w.menu("Connection health")
+	return win.last.choices
 end
 local cleared = w.GLOBAL.agent_desk_v1_1
 assert(cleared.cleared and cleared.received > 0 and health()[1].label:find("Disconnected"))
@@ -146,4 +134,27 @@ w.GLOBAL.agent_desk_v1_1.received = os.time() - 30
 assert(health()[1].label:find("Stale"))
 panes = { source(99) }
 assert(health()[1].label == "No feed observed")
+tab.tab_id = function()
+	return 9
+end
+win.mux_window = function()
+	return mux
+end
+win.set_right_status = function() end
+panes = { p, source(2), source(3) }
+w.payload = { version = 1, server = "remote", seq = 2, waiting = 1, wait_age = 4, running = 0, unread = 0 }
+w.handlers["user-var-changed"](win, panes[2], "TMUX_AGENT_DESK_V1", "fixture")
+receive(3, "other", 1)
+local tick = w.handlers["update-status"]
+tick(win, p)
+local cached = w.GLOBAL.agent_desk_tab_9
+assert(cached.id == 2)
+tick(win, p)
+assert(w.GLOBAL.agent_desk_tab_9 == cached, "unchanged tab was rewritten")
+w.GLOBAL.agent_desk_v1_2.received = os.time() - 30
+tick(win, p)
+assert(w.GLOBAL.agent_desk_tab_9.id == 3)
+panes = { p }
+tick(win, p)
+assert(w.GLOBAL.agent_desk_tab_9 == nil)
 print("views OK")

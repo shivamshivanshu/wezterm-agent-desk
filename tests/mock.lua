@@ -70,14 +70,28 @@ function M.load(opts, bindings)
 	function w.run(key)
 		for _, bind in ipairs(cfg.keys) do
 			if bind.key == key then
-				bind.action(win, p)
+				bind.action(win, win:active_pane())
 				return
 			end
 		end
 		error("binding missing " .. key)
 	end
 	function w.select(id)
-		win.last.action(win, p, tostring(id))
+		win.last.action(win, win:active_pane(), tostring(id))
+	end
+	function w.choose(label)
+		for _, choice in ipairs(win.last.choices) do
+			if choice.label == label then
+				return w.select(choice.id)
+			end
+		end
+		error("missing choice " .. label)
+	end
+	function w.menu(label)
+		w.run("o")
+		local menu = win.last
+		w.choose(label)
+		return menu
 	end
 	return w, cfg, win, p
 end

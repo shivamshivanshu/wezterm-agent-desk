@@ -1,18 +1,10 @@
 local M = {}
 function M.new(ctx)
-	local ui, w = ctx.ui, ctx.w
+	local ui = ctx.ui
 	local api = {}
-	local function visit_tabs(visit)
-		for _, window in ipairs(w.mux.all_windows()) do
-			for _, tab in ipairs(window:tabs()) do
-				if visit(window:window_id(), tab) then
-					return true
-				end
-			end
-		end
-	end
 	local function jump(win, source, id, row)
-		local focused = visit_tabs(function(owner, tab)
+		local focused = ui.visit_tabs(function(window, tab)
+			local owner = window:window_id()
 			if row then
 				if owner ~= row.window or tab:tab_id() ~= row.tab then
 					return
@@ -43,7 +35,8 @@ function M.new(ctx)
 	end
 	function api.overview(win, pane)
 		local rows = {}
-		visit_tabs(function(owner, tab)
+		ui.visit_tabs(function(window, tab)
+			local owner = window:window_id()
 			local active = tab:active_pane()
 			if not active then
 				return

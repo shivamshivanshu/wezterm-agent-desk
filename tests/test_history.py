@@ -3,10 +3,9 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
-
 from unittest.mock import patch
 
-from desk.history import sample, search
+from desk.history import open_history, sample, search
 from desk.process import DeskError
 
 
@@ -89,3 +88,26 @@ class HistoryTest(unittest.TestCase):
                 sample(root / "fifo", True)
             with self.assertRaises(OSError):
                 sample(root / "link", True)
+
+    def test_resume_revalidates_only_chosen_session(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d).resolve()
+            settings = json.dumps({"codex": {"root": str(root), "resume": ["codex", "resume"]}})
+            for i in range(3):
+                session = f"0191ca11-cccc-eeee-bbbb-{i:012d}"
+                source = root / (session + ".jsonl")
+                source.write_text(json.dumps({"type": "session_meta", "payload": {"cwd": str(root), "id": session}}))
+            chosen = search(root, json.loads(settings), False)[0]
+            with patch("curses.wrapper", return_value=chosen), patch("os.chdir"), patch("os.execvp") as launch:
+                with patch("desk.history.sample", wraps=sample) as reads:
+                    open_history(str(root), settings, "sessions")
+                launch.assert_called_once_with("codex", ["codex", "resume", chosen.session])
+                self.assertEqual(reads.call_count, 4)
+                chosen.source.write_text("{}")
+                os.utime(chosen.source, ns=(chosen.modified, chosen.modified))
+                with self.assertRaises(DeskError):
+                    open_history(str(root), settings, "sessions")
+                chosen.source.unlink()
+                with self.assertRaises(DeskError):
+                    open_history(str(root), settings, "sessions")
+                self.assertEqual(launch.call_count, 1)

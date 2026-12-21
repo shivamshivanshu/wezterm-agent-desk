@@ -46,14 +46,8 @@ end
 custom.json_encode = function(sources)
 	return table.concat(sources.claude.resume, " ")
 end
-custom.run("o")
-for _, item in ipairs(window.last.choices) do
-	if item.label == "Find local sessions" then
-		custom.select(item.id)
-		custom.select(1)
-		break
-	end
-end
+custom.menu("Find local sessions")
+custom.select(1)
 assert(window.last.args[6] == "wrapper --flag --resume" and #wrapper == 2)
 local occupied, existing, frame = mock.load({}, { { mods = "LEADER", key = "z", action = "fullscreen" } })
 local zenKeys, zenEntries = 0, 0
@@ -75,36 +69,25 @@ for _, entry in ipairs(frame.last.choices) do
 	end
 end
 assert(zenKeys == 1 and zenEntries == 2)
-local function diagnostics()
-	custom.run("o")
-	for _, choice in ipairs(window.last.choices) do
-		if choice.label == "Diagnostics" then
-			local menu = window.last
-			custom.select(choice.id)
-			return menu
-		end
-	end
-	error("missing diagnostics")
-end
 custom.json_encode = function(programs)
 	assert(programs[6] == "wrapper")
 	return "programs"
 end
-diagnostics()
+custom.menu("Diagnostics")
 assert(window.last.choices[2].label:find("unavailable") and window.last.choices[3].label:find("unknown"))
 custom.run_child_process = function(args)
 	assert(args[4] == "diagnostics")
 	custom.payload = { version = 1, result = { true, false, true, false, true, true } }
 	return true, "fixture"
 end
-diagnostics()
+custom.menu("Diagnostics")
 assert(window.last.choices[3].label:find("found") and window.last.choices[4].label:find("missing"))
 assert(window.last.choices[8].label:find("wrapper"))
 custom.run_child_process = function()
 	custom.GLOBAL.desk_request_1 = 100
 	return true, "late"
 end
-local before = diagnostics()
+local before = custom.menu("Diagnostics")
 assert(window.last == before)
 custom.run_child_process = function()
 	window.is_focused = function()
@@ -112,7 +95,7 @@ custom.run_child_process = function()
 	end
 	return true, "late"
 end
-local original_menu = diagnostics()
+local original_menu = custom.menu("Diagnostics")
 assert(window.last == original_menu, "diagnostics appeared after window lost focus")
 w.run("d")
 w.run_child_process = function()
@@ -134,4 +117,32 @@ recent.run("p")
 assert(view.last.choices[1].label:find("/b"))
 recent.select(3)
 assert(#recent.GLOBAL.agent_desk_recent == 1 and recent.GLOBAL.agent_desk_recent[1] == "/b")
+local launcher, _, target =
+	mock.load({ projects = { { name = "Demo", path = "/demo", templates = { { name = "dev" } } } } })
+local function project_action(label)
+	launcher.run("p")
+	launcher.select(1)
+	launcher.choose(label)
+end
+project_action("Start agent")
+launcher.choose("Claude")
+assert(table.concat(target.last.args, " ") == "claude")
+project_action("Resume agent")
+launcher.choose("Codex")
+assert(table.concat(target.last.args, " ") == "codex resume")
+launcher.json_encode = function(spec)
+	return spec.name
+end
+launcher.run_child_process = function(args)
+	assert(args[4] == "template" and args[5] == "/demo" and args[6] == "dev")
+	launcher.payload = { version = 1, result = { session = "dev" } }
+	return true, "fixture"
+end
+project_action("Workspace templates")
+launcher.choose("dev")
+assert(table.concat(target.last.args, " ") == "tmux attach-session -t =dev:")
+launcher.menu("Open workspace template")
+launcher.select(1)
+launcher.choose("dev")
+assert(target.last.cwd == "/demo")
 print("actions OK")

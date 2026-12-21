@@ -11,6 +11,9 @@ function M.priority(x)
 	end
 	return 4, 0, "IDLE"
 end
+function M.agent_phase(row)
+	return row.phase == "idle" and row.unread and "done" or row.phase
+end
 local function done_id(x)
 	if x.unread == 1 and x.rows and #x.rows == x.total then
 		for _, row in ipairs(x.rows) do
@@ -69,8 +72,7 @@ function M.receive(old, frame, fresh)
 					and (prior.phase ~= row.phase or prior.unread ~= row.unread or prior.completion ~= row.completion)
 				) or (not prior and #old.rows == old.total)
 			then
-				local phase = row.phase == "idle" and row.unread and "done" or row.phase
-				append("agent-" .. row.id, row.kind .. " " .. phase)
+				append("agent-" .. row.id, row.kind .. " " .. M.agent_phase(row))
 			end
 		end
 	end

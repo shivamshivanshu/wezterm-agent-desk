@@ -1,18 +1,14 @@
-from pathlib import Path
-import unittest
-from unittest.mock import patch
-import subprocess
 import json
+import subprocess
+from pathlib import Path
+from unittest.mock import patch
 
 from desk import worktrees
 from desk.process import DeskError
-from tests import test_git_info
+from tests.git_fixture import GitFixture
 
 
-class WorktreeTest(unittest.TestCase):
-    setUp = test_git_info.GitTest.setUp
-    git = test_git_info.GitTest.git
-
+class WorktreeTest(GitFixture):
     def create_fixture(self):
         self.idle = patch("desk.worktrees.ensure_idle")
         self.idle.start()

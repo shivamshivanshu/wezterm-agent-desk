@@ -24,17 +24,10 @@ function M.new(ctx)
 	add("overview", "Workspace overview", "w", ctx.navigation.overview)
 	add("projects", "Open project or connection", "p", P.launch)
 	add("agent", "Start agent", nil, with_project(P.agent))
-	add(
-		"resume",
-		"Resume session",
-		"s",
-		with_project(function(win, pane, project)
-			P.agent(win, pane, project, true)
-		end)
-	)
+	add("resume", "Resume session", "s", with_project(P.resume))
 	add("changes", "Git changes and review", "d", with_project(ctx.git.stats))
 	add("worktrees", "Manage worktrees", nil, with_project(ctx.git.trees))
-	add("templates", "Open workspace template", nil, with_project(ctx.git.templates))
+	add("templates", "Open workspace template", nil, with_project(P.templates))
 	add("usage", "Usage and limits", nil, ctx.extra.usage)
 	add("peek", "Preview local agent", "v", ctx.extra.peek)
 	add("history", "Find local sessions", nil, function(win, pane)

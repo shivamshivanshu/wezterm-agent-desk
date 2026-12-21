@@ -108,33 +108,6 @@ function M.new(ctx)
 			end)
 		end)
 	end
-	function G.templates(win, pane, root)
-		local rows = {}
-		for _, spec in ipairs(root.templates or {}) do
-			rows[#rows + 1] = { label = spec.name, spec = spec }
-		end
-		if #rows == 0 then
-			return ui.message(win, pane, "No templates configured for this project")
-		end
-		ui.pick(win, pane, "tmux workspace", rows, function(row)
-			local tmux = ctx.tools.tmux
-			local open, owner = ui.find(root.path, row.spec.name)
-			if open and ui.focus(pane, open, owner:window_id()) then
-				return
-			end
-			local data = helper.query(win, pane, "template", root.path, w.json_encode(row.spec), tmux)
-			if data then
-				ui.spawn(
-					win,
-					pane,
-					root.path,
-					{ tmux, "attach-session", "-t", "=" .. data.session .. ":" },
-					root.name,
-					data.session
-				)
-			end
-		end)
-	end
 	return G
 end
 return M

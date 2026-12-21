@@ -57,18 +57,22 @@ function M.new(ctx)
 	function R.update(win, pane)
 		inbox.touch(win, pane)
 		for _, tab in ipairs(win:mux_window():tabs()) do
-			local best, rank = nil, 5
+			local best, rank = nil, math.huge
 			for _, p in ipairs(tab:panes()) do
-				local frame = inbox.get(p:pane_id())
-				if frame and state.priority(frame) < rank then
-					best, rank = p:pane_id(), state.priority(frame)
+				local id = p:pane_id()
+				local frame = inbox.get(id)
+				local priority = frame and state.priority(frame)
+				if priority and priority < rank then
+					best, rank = id, priority
+					if rank == 1 then
+						break
+					end
 				end
 			end
 			local k = tabkey(tab:tab_id())
-			if best then
-				ctx.store[k] = { id = best }
-			elseif ctx.store[k] then
-				ctx.store[k] = nil
+			local prior = ctx.store[k]
+			if (prior and prior.id) ~= best then
+				ctx.store[k] = best and { id = best }
 			end
 		end
 		if ctx.opts.status ~= false then

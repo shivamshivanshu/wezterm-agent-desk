@@ -117,7 +117,7 @@ def records(agent: str, path: Path, project: Path, modified: int, prompts: bool)
     return [Entry(agent, session, path, modified, title, text) for text in (reversed(messages) if prompts else [""])]
 
 
-def search(project: Path, sources: dict, prompts: bool) -> list[Entry]:
+def search(project: Path, sources: dict, prompts: bool, *, only: Path | None = None) -> list[Entry]:
     candidates = []
     for agent, spec in sources.items():
         if agent not in {"claude", "codex"}:
@@ -128,6 +128,8 @@ def search(project: Path, sources: dict, prompts: bool) -> list[Entry]:
 
     entries = []
     for modified, path, agent in sorted(candidates, key=itemgetter(0), reverse=True):
+        if only is not None and path != only:
+            continue
         try:
             entries.extend(records(agent, path, project, modified, prompts))
         except (OSError, ValueError, DeskError):
@@ -162,7 +164,8 @@ def open_history(value: str, settings: str, mode: str) -> None:
     selected = curses.wrapper(select, entries, prompts)
     if not selected:
         return
-    require(not prompts and selected in search(project, sources, False), "Session changed, try again")
+    require(not prompts and selected in search(project, sources, False, only=selected.source),
+            "Session changed, try again")
     args = sources[selected.agent]["resume"]
     require(isinstance(args, list) and args and all(isinstance(a, str) for a in args), "Missing resume profile")
     os.chdir(project)

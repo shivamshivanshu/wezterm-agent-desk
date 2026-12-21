@@ -124,31 +124,43 @@ function M.new(ctx)
 		end
 		return true
 	end
-	function ui.managed_dirs()
-		local result = {}
+	function ui.visit_tabs(visit)
 		for _, win in ipairs(w.mux.all_windows()) do
 			for _, tab in ipairs(win:tabs()) do
-				for _, pane in ipairs(tab:panes()) do
-					local record = ctx.store["agent_desk_origin_" .. pane:pane_id()]
-					if record then
-						result[#result + 1] = record.cwd
-					end
+				local match = visit(win, tab)
+				if match then
+					return match, win
 				end
 			end
 		end
+	end
+	function ui.visit_panes(visit)
+		return ui.visit_tabs(function(win, tab)
+			for _, pane in ipairs(tab:panes()) do
+				local match = visit(pane, win)
+				if match then
+					return match
+				end
+			end
+		end)
+	end
+	function ui.managed_dirs()
+		local result = {}
+		ui.visit_panes(function(pane)
+			local record = ctx.store["agent_desk_origin_" .. pane:pane_id()]
+			if record then
+				result[#result + 1] = record.cwd
+			end
+		end)
 		return result
 	end
 	function ui.find(cwd, session)
-		for _, win in ipairs(w.mux.all_windows()) do
-			for _, tab in ipairs(win:tabs()) do
-				for _, pane in ipairs(tab:panes()) do
-					local record = ctx.store["agent_desk_origin_" .. pane:pane_id()]
-					if record and record.cwd == cwd and (not session or session == record.session) then
-						return pane, win
-					end
-				end
+		return ui.visit_panes(function(pane)
+			local record = ctx.store["agent_desk_origin_" .. pane:pane_id()]
+			if record and record.cwd == cwd and (not session or session == record.session) then
+				return pane
 			end
-		end
+		end)
 	end
 	return ui
 end

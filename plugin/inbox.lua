@@ -38,24 +38,20 @@ function M.new(ctx)
 	end
 	function api.groups(include_stale)
 		local views, now = {}, ctx.now()
-		for _, win in ipairs(w.mux.all_windows()) do
-			for _, tab in ipairs(win:tabs()) do
-				for _, pane in ipairs(tab:panes()) do
-					local id = pane:pane_id()
-					local x = store[key(id)]
-					if x and (include_stale or feed.fresh(x, now)) then
-						views[#views + 1] = {
-							frame = x,
-							id = id,
-							name = name(id),
-							used = store[key(id) .. "_used"] or 0,
-							window = win:window_id(),
-							pane = pane,
-						}
-					end
-				end
+		ui.visit_panes(function(pane, win)
+			local id = pane:pane_id()
+			local x = store[key(id)]
+			if x and (include_stale or feed.fresh(x, now)) then
+				views[#views + 1] = {
+					frame = x,
+					id = id,
+					name = name(id),
+					used = store[key(id) .. "_used"] or 0,
+					window = win:window_id(),
+					pane = pane,
+				}
 			end
-		end
+		end)
 		return state.groups(views, now)
 	end
 	function api.prune()
@@ -64,14 +60,12 @@ function M.new(ctx)
 			return
 		end
 		local active = {}
-		for _, win in ipairs(w.mux.all_windows()) do
-			for _, tab in ipairs(win:tabs()) do
-				active["t" .. tab:tab_id()] = true
-				for _, p in ipairs(tab:panes()) do
-					active["p" .. p:pane_id()] = true
-				end
+		ui.visit_tabs(function(_, tab)
+			active["t" .. tab:tab_id()] = true
+			for _, p in ipairs(tab:panes()) do
+				active["p" .. p:pane_id()] = true
 			end
-		end
+		end)
 		for tag, _ in pairs(store.desk_known or {}) do
 			if not active[tag] then
 				local id = tag:sub(2)
@@ -174,20 +168,17 @@ function M.new(ctx)
 				)
 				rows[#rows + 1] = { label = label, server = g.server }
 				for _, r in ipairs(x.rows or {}) do
-					local phase = r.phase == "idle" and r.unread and "done" or r.phase
 					rows[#rows + 1] = {
 						server = g.server,
 						agent = r.id,
-						label = "    "
-							.. g.name
-							.. "    "
-							.. r.kind
-							.. "   "
-							.. phase
-							.. "  "
-							.. (r.reason or "")
-							.. "  "
-							.. duration(r.age + ctx.now() - x.received),
+						label = string.format(
+							"    %s    %s   %s  %s  %s",
+							g.name,
+							r.kind,
+							state.agent_phase(r),
+							r.reason or "",
+							duration(r.age + ctx.now() - x.received)
+						),
 					}
 				end
 				if x.rows and x.total > #x.rows then

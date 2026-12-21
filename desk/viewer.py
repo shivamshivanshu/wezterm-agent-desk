@@ -16,12 +16,17 @@ def draw(screen: curses.window, y: int, value: str, style: int = 0) -> None:
 
 
 def pick(screen: curses.window, labels: list[str], title: str) -> int | None:
+    folded = [label.casefold() for label in labels]
     query = ""
+    indices = None
     cursor = 0
     while True:
         screen.erase()
         size = max(1, screen.getmaxyx()[0] - 3)
-        indices = [i for i, text in enumerate(labels) if query.casefold() in text.casefold()]
+        if indices is None:
+            term = query.casefold()
+            indices = [i for i, text in enumerate(folded) if term in text]
+            cursor = 0
         cursor = max(0, min(cursor, len(indices) - 1))
         draw(screen, 0, f"{title}    {len(indices)} matches    Esc closes", curses.A_BOLD)
         start = cursor // size * size
@@ -40,10 +45,10 @@ def pick(screen: curses.window, labels: list[str], title: str) -> int | None:
             cursor += 1
         elif key in (curses.KEY_BACKSPACE, "\x7f", "\b"):
             query = query[:-1]
-            cursor = 0
+            indices = None
         elif isinstance(key, str) and key.isprintable() and len(query) < 100:
             query += key
-            cursor = 0
+            indices = None
 
 
 def show(screen: curses.window, text: str, hint: str) -> str | int:
