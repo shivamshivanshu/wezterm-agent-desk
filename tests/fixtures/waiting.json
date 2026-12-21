@@ -1,0 +1,1 @@
+{"version":1,"server":"host_one","seq":1,"waiting":1,"wait_age":8,"unread":0,"running":1,"total":2,"rows":[{"kind":"claude","id":"a","phase":"waiting","age":8,"unread":false,"reason":"permission"},{"kind":"codex","id":"b","phase":"working","age":9,"unread":false}]}

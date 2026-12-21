@@ -1,0 +1,137 @@
+local mock = require("tests.mock")
+local w, cfg, win, p = mock.load(
+	{ projects = { { name = "Example", path = "/home/a b" } } },
+	{ { key = "a", mods = "LEADER", action = "existing" } }
+)
+assert(cfg.keys[1].action == "existing")
+local counts = {}
+for _, key in ipairs(cfg.keys) do
+	assert(not counts[key.key])
+	counts[key.key] = true
+end
+w.run("p")
+w.select(1)
+w.select(2)
+assert(win.last.args[1] == "nvim" and win.last.cwd == "/home/a b" and win.last.domain.DomainName == "local")
+w.run("s")
+w.select(1)
+w.select(2)
+assert(table.concat(win.last.args, " ") == "codex resume")
+w.run("s")
+w.select(1)
+w.select(1)
+assert(table.concat(win.last.args, " ") == "claude --resume")
+w.run("o")
+local menu = win.last
+menu.action(win, p, nil, nil)
+assert(win.last == menu and #menu.choices >= 9)
+assert(#w.handlers["augment-command-palette"]() >= 10)
+local wrapper = { "wrapper", "--flag" }
+local custom, _, window = mock.load({
+	agents = { { name = "Wrapped", kind = "claude", args = wrapper, resume = { "--resume" } } },
+	connections = { { name = "remote", target = "box" } },
+	history = { claude = "/tmp/history" },
+})
+custom.run("p")
+assert(#window.last.choices == 2)
+custom.select(2)
+assert(table.concat(window.last.args, " ") == "ssh -- box")
+for _ = 1, 2 do
+	custom.run("s")
+	assert(#window.last.choices == 1)
+	custom.select(1)
+	custom.select(1)
+	assert(table.concat(window.last.args, " ") == "wrapper --flag --resume")
+end
+custom.json_encode = function(sources)
+	return table.concat(sources.claude.resume, " ")
+end
+custom.run("o")
+for _, item in ipairs(window.last.choices) do
+	if item.label == "Find local sessions" then
+		custom.select(item.id)
+		custom.select(1)
+		break
+	end
+end
+assert(window.last.args[6] == "wrapper --flag --resume" and #wrapper == 2)
+local occupied, existing, frame = mock.load({}, { { mods = "LEADER", key = "z", action = "fullscreen" } })
+local zenKeys, zenEntries = 0, 0
+for _, key in ipairs(existing.keys) do
+	if key.key == "z" then
+		zenKeys = zenKeys + 1
+		assert(key.action == "fullscreen")
+	end
+end
+for _, entry in ipairs(occupied.handlers["augment-command-palette"]()) do
+	if entry.brief:find("Zen mode") then
+		zenEntries = zenEntries + 1
+	end
+end
+occupied.run("o")
+for _, entry in ipairs(frame.last.choices) do
+	if entry.label:find("Zen mode") then
+		zenEntries = zenEntries + 1
+	end
+end
+assert(zenKeys == 1 and zenEntries == 2)
+local function diagnostics()
+	custom.run("o")
+	for _, choice in ipairs(window.last.choices) do
+		if choice.label == "Diagnostics" then
+			local menu = window.last
+			custom.select(choice.id)
+			return menu
+		end
+	end
+	error("missing diagnostics")
+end
+custom.json_encode = function(programs)
+	assert(programs[6] == "wrapper")
+	return "programs"
+end
+diagnostics()
+assert(window.last.choices[2].label:find("unavailable") and window.last.choices[3].label:find("unknown"))
+custom.run_child_process = function(args)
+	assert(args[4] == "diagnostics")
+	custom.payload = { version = 1, result = { true, false, true, false, true, true } }
+	return true, "fixture"
+end
+diagnostics()
+assert(window.last.choices[3].label:find("found") and window.last.choices[4].label:find("missing"))
+assert(window.last.choices[8].label:find("wrapper"))
+custom.run_child_process = function()
+	custom.GLOBAL.desk_request_1 = 100
+	return true, "late"
+end
+local before = diagnostics()
+assert(window.last == before)
+custom.run_child_process = function()
+	window.is_focused = function()
+		return false
+	end
+	return true, "late"
+end
+local original_menu = diagnostics()
+assert(window.last == original_menu, "diagnostics appeared after window lost focus")
+w.run("d")
+w.run_child_process = function()
+	w.payload =
+		{ version = 1, result = { branch = "main", added = 2, removed = 1, changed = 1, ahead = 0, behind = 2 } }
+	return true, "fixture"
+end
+w.select(1)
+assert(win.last.title:find("0 ahead · 2 behind"))
+local recent, _, view = mock.load({
+	projects = { { name = "A", path = "/a" }, { name = "B", path = "/b" } },
+	connections = { { name = "host", target = "host" } },
+})
+recent.run("p")
+recent.select(2)
+recent.select(1)
+assert(view.last.cwd == "/b")
+recent.run("p")
+assert(view.last.choices[1].label:find("/b"))
+recent.select(3)
+assert(#recent.GLOBAL.agent_desk_recent == 1 and recent.GLOBAL.agent_desk_recent[1] == "/b")
+print("actions OK")

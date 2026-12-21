@@ -1,0 +1,1 @@
+{"version":1,"server":"host_one","seq":2,"waiting":0,"unread":1,"unread_age":2,"running":0,"total":1,"rows":[{"kind":"claude","id":"a","phase":"idle","age":2,"unread":true,"completion":"done_1"}]}

@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from desk import git_info, projects, worktrees
+from desk.process import DeskError, clean
+
+
+def dispatch(verb: str, args: list[str]) -> object:
+    if verb == "diagnostics":
+        programs = json.loads(args[0])
+        if not isinstance(programs, list) or not all(isinstance(name, str) for name in programs):
+            raise DeskError("Expected program names")
+        return [shutil.which(program) is not None for program in programs]
+    if verb == "history":
+        from desk.history import open_history
+        return open_history(*args)
+    if verb == "preview":
+        from desk.preview import preview
+        return preview(*args)
+    if verb == "usage":
+        from desk.usage import usage
+        return usage(*args)
+    if verb == "template":
+        path, spec, tmux = args
+        return projects.template(path, json.loads(spec), [tmux])
+    commands = {
+        "git": git_info.info,
+        "worktrees": worktrees.list_worktrees,
+        "create": worktrees.create,
+        "remove": worktrees.remove,
+    }
+    return commands[verb](*args)
+
+
+def main() -> int:
+    try:
+        result = dispatch(sys.argv[1], sys.argv[2:])
+        response = json.dumps({"version": 1, "result": result}, ensure_ascii=False)
+        if len(response.encode()) > 1024 * 1024:
+            raise DeskError("Too many results")
+        if sys.argv[1] not in ("preview", "history"):
+            print(response)
+        return 0
+    except (DeskError, OSError, ValueError, TypeError, LookupError, OverflowError, subprocess.SubprocessError) as error:
+        reason = clean(str(error)) if isinstance(error, DeskError) else type(error).__name__
+        if sys.argv[1:2] in (["history"], ["preview"]):
+            print(f"Viewer unavailable ({reason}). Use the native resume picker or tmux peek.", file=sys.stderr)
+            if sys.stdin.isatty():
+                input("Enter to close ")
+        else:
+            print(json.dumps({"version": 1, "error": reason}))
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
