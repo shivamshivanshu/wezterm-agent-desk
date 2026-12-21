@@ -63,49 +63,47 @@ function M.new(ctx)
 			end
 		end)
 	end
+	local function create(win, pane, root, base)
+		ui.prompt(win, pane, "New branch", function(name)
+			local result = helper.query(win, pane, "create", root.path, name, base, opts.worktree_root or "")
+			if result then
+				P.open(win, pane, { path = result.path, name = root.name .. " · " .. result.branch })
+			end
+		end)
+	end
+	local function choose_worktree(win, pane, root, tree)
+		local options = { { label = "Open project" }, { label = "Review changes", review = true } }
+		if tree.removable then
+			options[#options + 1] = { label = "Remove clean checkout…", remove = true }
+		end
+		ui.pick(win, pane, tree.path, options, function(choice)
+			local project = { path = tree.path, name = root.name .. " · " .. tree.branch }
+			if choice.remove then
+				remove(win, pane, root, tree)
+			elseif choice.review then
+				G.stats(win, pane, project)
+			else
+				P.open(win, pane, project)
+			end
+		end)
+	end
 	function G.trees(win, pane, root)
 		local trees = helper.query(win, pane, "worktrees", root.path)
 		if not trees then
 			return
 		end
-		local rows = { { label = "Create linked checkout from " .. (root.base or "main"), new = true } }
+		local base = root.base or "main"
+		local rows = { { label = "Create linked checkout from " .. base, new = true } }
 		for _, tree in ipairs(ui.ranked(trees)) do
 			rows[#rows + 1] =
 				{ label = (tree.branch ~= "" and tree.branch or "detached") .. "   " .. tree.path, tree = tree }
 		end
 		ui.pick(win, pane, root.name .. " · Worktrees", rows, function(row)
 			if row.new then
-				ui.prompt(win, pane, "New branch", function(name)
-					local result = helper.query(
-						win,
-						pane,
-						"create",
-						root.path,
-						name,
-						root.base or "main",
-						opts.worktree_root or ""
-					)
-					if result then
-						P.open(win, pane, { path = result.path, name = root.name .. " · " .. result.branch })
-					end
-				end)
-				return
+				create(win, pane, root, base)
+			else
+				choose_worktree(win, pane, root, row.tree)
 			end
-			local tree = row.tree
-			local options = { { label = "Open project" }, { label = "Review changes", review = true } }
-			if tree.removable then
-				options[#options + 1] = { label = "Remove clean checkout…", remove = true }
-			end
-			ui.pick(win, pane, tree.path, options, function(choice)
-				local project = { path = tree.path, name = root.name .. " · " .. tree.branch }
-				if choice.remove then
-					remove(win, pane, root, tree)
-				elseif choice.review then
-					G.stats(win, pane, project)
-				else
-					P.open(win, pane, project)
-				end
-			end)
 		end)
 	end
 	return G

@@ -2,9 +2,6 @@ local M = {}
 function M.new(ctx)
 	local w = ctx.w
 	local ui = {}
-	local function perform(win, pane, action)
-		win:perform_action(action, pane)
-	end
 	function ui.pick(win, pane, title, rows, accept)
 		local choices = {}
 		for i, row in ipairs(rows) do
@@ -13,38 +10,36 @@ function M.new(ctx)
 		if #choices == 0 then
 			choices[1] = { id = "0", label = "No entries available" }
 		end
-		local function choose(window, source, id)
+		local function choose(_, _, id)
 			local row = rows[tonumber(id)]
 			if row and accept then
-				accept(row, window, source)
+				accept(row)
 			end
 		end
-		perform(
-			win,
-			pane,
+		win:perform_action(
 			w.action.InputSelector({
 				title = title,
 				choices = choices,
 				fuzzy = true,
 				action = w.action_callback(choose),
-			})
+			}),
+			pane
 		)
 	end
 	function ui.message(win, pane, message)
 		ui.pick(win, pane, "Agent Desk", { { label = message } })
 	end
 	function ui.prompt(win, pane, title, accept)
-		perform(
-			win,
-			pane,
+		win:perform_action(
 			w.action.PromptInputLine({
 				description = title,
-				action = w.action_callback(function(window, source, value)
+				action = w.action_callback(function(_, _, value)
 					if value and value ~= "" then
-						accept(value, window, source)
+						accept(value)
 					end
 				end),
-			})
+			}),
+			pane
 		)
 	end
 	function ui.remember_focus(id)
@@ -53,7 +48,13 @@ function M.new(ctx)
 			ctx.store.agent_desk_focus = { current = id, previous = last and last.current }
 		end
 	end
-	local function promote(cwd)
+	local function record_switch(from, to, origin)
+		ui.remember_focus(from)
+		ui.remember_focus(to)
+		if not origin then
+			return
+		end
+		local cwd = origin.cwd
 		local recent = { cwd }
 		for _, path in ipairs(ctx.store.agent_desk_recent or {}) do
 			if path ~= cwd then
@@ -66,8 +67,12 @@ function M.new(ctx)
 		ctx.store.agent_desk_recent = recent
 	end
 	function ui.ranked(entries)
+		local recent = ctx.store.agent_desk_recent
+		if #entries < 2 or not recent or #recent == 0 then
+			return entries
+		end
 		local rank, order, sorted = {}, {}, {}
-		for i, path in ipairs(ctx.store.agent_desk_recent or {}) do
+		for i, path in ipairs(recent) do
 			rank[path] = i
 		end
 		for i, entry in ipairs(entries) do
@@ -91,12 +96,12 @@ function M.new(ctx)
 			return ui.message(win, pane, "Cannot open local tab · check project and executable")
 		end
 		local id = created:pane_id()
-		ui.remember_focus(pane:pane_id())
-		ui.remember_focus(id)
+		local origin
 		if name and not remote then
-			promote(cwd)
-			ctx.store["agent_desk_origin_" .. id] = { cwd = cwd, session = session }
+			origin = { cwd = cwd, session = session }
+			ctx.store["agent_desk_origin_" .. id] = origin
 		end
+		record_switch(pane:pane_id(), id, origin)
 		if name then
 			ctx.store["agent_desk_project_" .. id] = ctx.text.bounded(name, 70)
 		end
@@ -116,12 +121,7 @@ function M.new(ctx)
 		if not ok or not focused then
 			return false
 		end
-		ui.remember_focus(from)
-		ui.remember_focus(focused)
-		local origin = ctx.store["agent_desk_origin_" .. focused]
-		if origin then
-			promote(origin.cwd)
-		end
+		record_switch(from, focused, ctx.store["agent_desk_origin_" .. focused])
 		return true
 	end
 	function ui.visit_tabs(visit)
