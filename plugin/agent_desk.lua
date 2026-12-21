@@ -27,6 +27,7 @@ function M.new(w, opts, root, load)
 				w.on("format-tab-title", render.title)
 			end
 		end,
+		actions = actions.actions,
 		commands = actions.commands,
 		tab_prefix = render.tab_prefix,
 		right_summary = render.right_summary,

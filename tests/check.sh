@@ -14,8 +14,12 @@ done
 python3 -m unittest discover -s tests -t . -v
 for config in tests/fixtures/wezterm.lua example/wezterm.lua; do
     keys=$(wezterm --config-file "$PWD/$config" show-keys)
-    for key in a b d g o p s v w z; do
+    test "$(grep -Ec 'LEADER[[:space:]]+[^[:space:]]+[[:space:]]+.*EmitEvent' <<< "$keys")" -eq 4
+    for key in a b o w; do
         grep -Eq "LEADER[[:space:]]+$key[[:space:]]+.*EmitEvent" <<< "$keys"
     done
+    if [[ "$config" == tests/fixtures/wezterm.lua ]]; then
+        grep -Eq 'LEADER[[:space:]]+t[[:space:]]+.*SpawnTab' <<< "$keys"
+    fi
     echo "$config bindings OK"
 done

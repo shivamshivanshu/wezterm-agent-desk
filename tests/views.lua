@@ -45,7 +45,7 @@ end
 receive(1, "mac", 0)
 receive(2, "remote", 1)
 receive(3, "remote", 1)
-w.run("g")
+w.menu("Agent inbox · connected servers")
 assert(#win.last.choices == 2 and win.last.choices[1].label:match("WAIT"))
 local title = w.handlers["format-tab-title"]
 local tabinfo = { tab_id = 9, active_pane = { pane_id = 2, title = "Terminal" } }
@@ -53,7 +53,7 @@ local function prefix()
 	local result = title(tabinfo, nil, nil, nil, nil, 50)
 	return type(result) == "table" and result[1].Background.Color
 end
-w.run("z")
+w.menu("Toggle Zen mode")
 assert(prefix() == "#fb4934")
 w.run("a")
 assert(activated == 2 and focused)
@@ -79,7 +79,7 @@ local expired = timeline()
 assert(#expired == 5 and expired[1].label:find("Pane 1   Disconnected"))
 w.select(1)
 w.select(2)
-w.run("g")
+w.menu("Agent inbox · connected servers")
 panes = { panes[1] }
 activated = nil
 w.select(1)
@@ -100,7 +100,7 @@ local function update(seq, rows)
 	w.handlers["user-var-changed"](win, p, "TMUX_AGENT_DESK_V1", "fixture")
 end
 update(2, { { id = "agent", kind = "codex", phase = "idle", unread = false, age = 4 } })
-w.run("g")
+w.menu("Agent inbox · connected servers")
 assert(#win.last.choices == 2)
 update(3, {})
 w.select(2)
@@ -113,7 +113,7 @@ for seq = 4, 110 do
 end
 disconnect(1)
 assert(#timeline() == 100)
-w.run("g")
+w.menu("Agent inbox · connected servers")
 assert(win.last.choices[1].label:find("No fresh"))
 local function health()
 	w.menu("Connection health")
@@ -126,7 +126,7 @@ assert(health()[1].label:find("Disconnected"))
 update(111, { { id = "a", kind = "codex", phase = "working", age = 0, unread = false } })
 tabinfo.active_pane.pane_id = 1
 assert(not prefix())
-w.run("z")
+w.menu("Toggle Zen mode")
 assert(prefix() == "#d79921")
 panes[2] = source(99)
 assert(#health() == 1 and health()[1].label:find("Connected"))

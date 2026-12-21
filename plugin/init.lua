@@ -28,6 +28,7 @@ function M.apply_to_config(config, opts)
 	local desk = load("agent_desk").new(wezterm, opts, root, load)
 	desk.install(config)
 	active = desk
+	M.actions = desk.actions
 	return desk
 end
 

@@ -29,7 +29,7 @@ In the new window, run this directly in the shell, outside tmux.
 bash example/demo.sh
 ```
 
-Press **Ctrl-M**, release it, then press **g**. The demo shows a waiting request for ten seconds, then an unread completion for ten seconds. Press **Ctrl-M o** and choose **Activity timeline** to see the transitions. The script clears its feed when it exits.
+Press **Ctrl-M**, release it, then press **o**. Type **inbox** and select **Agent inbox · connected servers**. The demo shows a waiting request for ten seconds, then an unread completion for ten seconds. Press **Ctrl-M o** and choose **Activity timeline** to see the transitions. The script clears its feed when it exits.
 
 ## Install
 
@@ -57,13 +57,9 @@ The plugin uses your existing leader. If you have no leader, the command palette
 | `o` | Search all actions, including diagnostics and connection health | `menu` |
 | `w` | Find an open tab across windows | `overview` |
 | `b` | Jump back to the previous pane | `back` |
-| `p` | Choose a project, worktree, agent or SSH preset | `projects` |
-| `s` | Open a native agent resume picker | `resume` |
-| `d` | Inspect changes and ahead/behind counts, or launch a review | `changes` |
-| `g` | Browse connected servers and reported agents | `inbox` |
 | `a` | Focus the oldest waiting request, then unread work | `attention` |
-| `v` | Preview a local agent through a configured monitor | `peek` |
-| `z` | Toggle Zen mode to show only waiting indicators | `zen` |
+
+Use **leader + o** to fuzzy-search the other actions. Try `project`, `git`, `inbox`, `resume` or `peek`. You can also [call any action from Lua or opt into more bindings](CONFIGURATION.md#actions-and-shortcuts).
 
 Selecting an inbox entry focuses the WezTerm pane, tab and window for that connection. Use your tmux bindings to select a hidden pane inside the connection. Duplicate connections to one server share a single set of counts.
 

@@ -27,11 +27,36 @@ desk.apply_to_config(config, {
       },
     },
   },
-  keys = { zen = "f", peek = false },
+  keys = { inbox = "g", overview = false },
 })
 ```
 
-The example remaps Zen to leader + f and disables the peek shortcut. Both actions remain in the palette. Use `keys = false` for palette-only operation. Use `keys.health` or `keys.diagnostics` to assign a shortcut to either report.
+## Actions and shortcuts
+
+The example adds **leader + g** for the inbox and removes the overview shortcut. Remove the `keys` line to keep the four defaults. Set `keys = false` to disable all plugin shortcuts. Existing leader bindings win, followed by explicit mappings and finally defaults.
+
+Open **leader + o** and type part of an action name to filter the list. The native WezTerm palette contains all 22 entries, including the menu itself. Both the native palette and Lua functions work without a leader.
+
+After `desk.apply_to_config(config, options)`, use the functions on `desk.actions` from a callback that receives the current window and pane. The object returned by setup exposes the same table. This example opens the inbox from a custom event.
+
+```lua
+wezterm.on("show-agent-inbox", function(window, pane)
+  desk.actions.inbox(window, pane)
+end)
+```
+
+Each function takes `(window, pane)`. Its name is also the key for an optional shortcut in `keys`.
+
+| Group | Function names |
+| --- | --- |
+| Menu and navigation | `menu`, `attention`, `back`, `overview` |
+| Launch and resume | `projects`, `agent`, `resume`, `templates` |
+| Git | `changes`, `worktrees` |
+| Agent activity | `inbox`, `peek`, `timeline`, `rename`, `pin`, `settle`, `zen` |
+| History and usage | `history`, `prompts`, `usage` |
+| Checks | `health`, `diagnostics` |
+
+To restore the previous optional shortcuts, use `keys = { projects = "p", resume = "s", changes = "d", inbox = "g", peek = "v", zen = "z" }`.
 
 ## Projects and commands
 

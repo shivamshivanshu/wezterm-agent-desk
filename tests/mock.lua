@@ -1,5 +1,5 @@
 local M = {}
-function M.load(opts, bindings)
+function M.load(opts, bindings, leader)
 	local w = {
 		home_dir = "/home/test",
 		handlers = {},
@@ -18,6 +18,9 @@ function M.load(opts, bindings)
 		w.handlers[name] = fn
 	end
 	function w.log_warn() end
+	function w.json_encode()
+		return "fixture"
+	end
 	function w.json_parse(x)
 		return w.payload
 	end
@@ -35,10 +38,10 @@ function M.load(opts, bindings)
 	w.truncate_right = string.sub
 	package.loaded.wezterm = w
 	local plugin = dofile("plugin/init.lua")
-	local cfg = { leader = {}, keys = bindings or {} }
+	local cfg = { leader = leader ~= false and {} or nil, keys = bindings or {} }
 	opts = opts or {}
 	opts.root = "."
-	plugin.apply_to_config(cfg, opts)
+	local instance = plugin.apply_to_config(cfg, opts)
 	local win = {
 		perform_action = function(self, a)
 			self.last = a
@@ -93,6 +96,6 @@ function M.load(opts, bindings)
 		w.choose(label)
 		return menu
 	end
-	return w, cfg, win, p
+	return w, cfg, win, p, plugin, instance
 end
 return M

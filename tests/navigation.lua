@@ -83,7 +83,7 @@ windows[1] = original
 w.GLOBAL.agent_desk_origin_1 = { cwd = "/b" }
 w.run("b")
 assert(current == first)
-w.run("p")
+w.menu("Open project or connection")
 assert(win.last.choices[1].label:find("Beta") and roots[1].name == "Alpha")
 current = second
 w.run("b")
