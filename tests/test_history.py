@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from desk.history import open_history, sample, search
+from desk.history import Entry, open_history, sample, search
 from desk.process import DeskError
 
 
@@ -99,8 +99,9 @@ class HistoryTest(unittest.TestCase):
                 source.write_text(json.dumps({"type": "session_meta", "payload": {"cwd": str(root), "id": session}}))
             chosen = search(root, json.loads(settings), False)[0]
             with patch("curses.wrapper", return_value=chosen), patch("os.chdir"), patch("os.execvp") as launch:
-                with patch("desk.history.sample", wraps=sample) as reads:
+                with patch("desk.history.sample", wraps=sample) as reads, patch("os.walk", wraps=os.walk) as walks:
                     open_history(str(root), settings, "sessions")
+                walks.assert_called_once_with(root, followlinks=False)
                 launch.assert_called_once_with("codex", ["codex", "resume", chosen.session])
                 self.assertEqual(reads.call_count, 4)
                 chosen.source.write_text("{}")
@@ -111,3 +112,23 @@ class HistoryTest(unittest.TestCase):
                 with self.assertRaises(DeskError):
                     open_history(str(root), settings, "sessions")
                 self.assertEqual(launch.call_count, 1)
+
+    def test_resume_rejects_redirected_directory(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d).resolve()
+            history = root / "sessions"
+            history.mkdir()
+            settings = json.dumps({"codex": {"root": str(history), "resume": ["codex", "resume"]}})
+            session = "0191ca11-cccc-eeee-bbbb-123456789abc"
+            source = history / (session + ".jsonl")
+            source.write_text(json.dumps({"type": "session_meta", "payload": {"cwd": str(root), "id": session}}))
+
+            def redirect(_select: object, entries: list[Entry], _prompts: bool) -> Entry:
+                history.rename(root / "moved")
+                history.symlink_to(root / "moved", target_is_directory=True)
+                return entries[0]
+
+            with patch("curses.wrapper", side_effect=redirect), patch("os.chdir"), patch("os.execvp") as launch:
+                with self.assertRaises(DeskError):
+                    open_history(str(root), settings, "sessions")
+                launch.assert_not_called()
