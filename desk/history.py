@@ -1,9 +1,8 @@
-from __future__ import annotations
-
 import curses
 import json
 import os
 import re
+import stat
 import subprocess
 import time
 from collections import deque
@@ -20,7 +19,7 @@ MAX_FILES = 96
 MAX_BYTES = 512 * 1024
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Entry:
     agent: str
     session: str
@@ -32,7 +31,7 @@ class Entry:
 
 def files(base: Path) -> list[tuple[int, Path]]:
     require(base.is_dir() and base.resolve() == base, "Choose a canonical history directory")
-    candidates = []
+    candidates: list[tuple[int, Path]] = []
     budget = 4000
     for directory, dirs, names in os.walk(base, followlinks=False):
         dirs[:] = sorted((d for d in dirs if not d.startswith(".")), reverse=True)
@@ -44,11 +43,12 @@ def files(base: Path) -> list[tuple[int, Path]]:
             if not name.endswith(".jsonl"):
                 continue
             path = Path(directory) / name
-            if "/subagents/" in str(path) or path.is_symlink():
+            if "/subagents/" in str(path):
                 continue
             try:
-                if path.resolve() == path and base in path.parents:
-                    candidates.append((path.stat().st_mtime_ns, path))
+                info = path.lstat()
+                if not stat.S_ISLNK(info.st_mode) and path.resolve() == path and base in path.parents:
+                    candidates.append((info.st_mtime_ns, path))
             except OSError:
                 continue
         if budget < 0:
@@ -71,13 +71,13 @@ def sample(path: Path, prompts: bool) -> bytes:
 def records(agent: str, path: Path, project: Path, modified: int, prompts: bool) -> list[Entry]:
     session = ""
     title = ""
-    messages = deque(maxlen=80)
+    messages: deque[str] = deque(maxlen=80)
     for raw in sample(path, prompts).splitlines():
         if len(raw) > 131072:
             continue
         try:
             record = json.loads(raw)
-        except (ValueError, RecursionError):
+        except ValueError, RecursionError:
             continue
         if not isinstance(record, dict):
             continue
@@ -118,7 +118,7 @@ def records(agent: str, path: Path, project: Path, modified: int, prompts: bool)
 
 
 def search(project: Path, sources: dict, prompts: bool) -> list[Entry]:
-    candidates = []
+    candidates: list[tuple[int, Path, str]] = []
     for agent, spec in sources.items():
         if agent not in {"claude", "codex"}:
             continue
@@ -130,7 +130,7 @@ def search(project: Path, sources: dict, prompts: bool) -> list[Entry]:
     for modified, path, agent in sorted(candidates, key=itemgetter(0), reverse=True):
         try:
             entries.extend(records(agent, path, project, modified, prompts))
-        except (OSError, ValueError, DeskError):
+        except OSError, ValueError, DeskError:
             continue
         if len(entries) >= MAX_ENTRIES:
             return entries[:MAX_ENTRIES]
@@ -160,7 +160,7 @@ def session_unchanged(project: Path, entry: Entry) -> bool:
         if path.resolve(strict=True) != path or path.stat().st_mtime_ns != entry.modified:
             return False
         return entry in records(entry.agent, path, project, entry.modified, prompts=False)
-    except (OSError, ValueError, DeskError):
+    except OSError, ValueError, DeskError:
         return False
 
 

@@ -8,9 +8,9 @@ Agent Desk runs inside WezTerm. The launcher and navigation work on their own. *
 | --- | --- |
 | Search tabs, jump back, launch a shell or open an SSH connection | WezTerm and the program you launch |
 | Start or resume Claude or Codex | The corresponding CLI on your local machine |
-| Inspect Git changes, manage worktrees or reuse a tmux workspace | Python 3.9+ and the relevant tools. Review opens `tuicr` |
+| Inspect Git changes, manage worktrees or reuse a tmux workspace | Python 3.14+ and the relevant tools. Review opens `tuicr` |
 | See waiting agents, pin servers and browse recent activity | A [compatible status feed](FEED.md) in each attached terminal |
-| Preview output, search prompts or view usage | Python 3.9+ and an [explicitly configured local source](CONFIGURATION.md#optional-data-sources) |
+| Preview output, search prompts or view usage | Python 3.14+ and an [explicitly configured local source](CONFIGURATION.md#optional-data-sources) |
 
 The Python helper uses the standard library. Agent Desk runs no background service, installs no hooks and never types into an existing shell.
 
@@ -71,7 +71,7 @@ Selecting an inbox entry focuses the WezTerm pane, tab and window for that conne
 
 ## Development
 
-Run from the repository root with Bash, Lua 5.4+ including `luac`, Python 3.9+, Git, tmux and WezTerm. The first script also checks formatting when StyLua is installed. The second opens a short-lived GUI with a temporary home directory. Both use synthetic fixtures.
+Run from the repository root with Bash, Lua 5.4+ including `luac`, Python 3.14+, Git, tmux and WezTerm. The first script also checks formatting when StyLua is installed. The second opens a short-lived GUI with a temporary home directory. Both use synthetic fixtures.
 
 ```sh
 bash tests/check.sh
@@ -83,3 +83,15 @@ The GUI checks have been exercised on macOS. Prompt copying uses macOS `pbcopy`.
 ## License
 
 [MIT](LICENSE)
+
+## Python development checks
+
+Run these from the repository root with Python 3.14 or newer.
+The tools are only needed for development.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/ruff check .
+.venv/bin/mypy
+```

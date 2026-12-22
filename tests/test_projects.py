@@ -3,8 +3,8 @@ import subprocess
 import tempfile
 import unittest
 
-from desk.projects import template
 from desk.process import DeskError
+from desk.projects import template
 
 
 @unittest.skipUnless(shutil.which("tmux"), "requires tmux")

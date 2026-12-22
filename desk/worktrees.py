@@ -1,8 +1,6 @@
-from __future__ import annotations
-
+import json
 import os
 import subprocess
-import json
 from pathlib import Path
 
 from desk.git_info import checkout, git

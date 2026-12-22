@@ -2,6 +2,8 @@
 
 Call `desk.apply_to_config(config, options)` once, after defining your leader and key bindings. Choose either the [plugin manager](README.md#install) or a local checkout.
 
+Local helper commands require Python 3.14 or newer. Set `python` to the interpreter name or absolute path if `python3` is older. The inbox and other Lua-only actions work without Python.
+
 If the plugin manager has multiple Agent Desk checkouts, set `root` to the absolute path of the one you loaded. This keeps the Lua modules and Python helper in the same checkout.
 
 ## Local checkout

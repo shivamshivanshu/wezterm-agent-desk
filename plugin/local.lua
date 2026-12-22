@@ -21,7 +21,7 @@ function M.new(ctx)
 		end
 		local parsed, reply = pcall(w.json_parse, ok and out or "")
 		if not parsed or type(reply) ~= "table" or reply.version ~= 1 then
-			return nil, "Local helper unavailable · check python3 and plugin root"
+			return nil, "Local helper unavailable · check Python 3.14+ and plugin root"
 		elseif not success or reply.error then
 			return nil, reply.error or "Local operation failed"
 		else
