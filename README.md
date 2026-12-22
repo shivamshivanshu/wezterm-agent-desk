@@ -33,10 +33,10 @@ Press **Ctrl-M**, release it, then press **o**. Type **inbox** and select **Agen
 
 ## Install
 
-Use the [WezTerm plugin manager](https://wezterm.org/config/plugins.html). Replace `OWNER` with the owner of the GitHub repository you cloned. Add the following to `wezterm.lua` after your existing keys and before `return config`. It assumes the file already defines `wezterm` and `config`.
+Use the [WezTerm plugin manager](https://wezterm.org/config/plugins.html). Add the following to `wezterm.lua` after your existing keys and before `return config`. It assumes the file already defines `wezterm` and `config`.
 
 ```lua
-local desk = wezterm.plugin.require("https://github.com/OWNER/wezterm-agent-desk")
+local desk = wezterm.plugin.require("https://github.com/shivamshivanshu/wezterm-agent-desk")
 desk.apply_to_config(config, {
   projects = {
     { name = "Home", path = wezterm.home_dir },
@@ -45,6 +45,8 @@ desk.apply_to_config(config, {
 ```
 
 Reload WezTerm and search its command palette for **Agent Desk**. Start with **Workspace overview** or **Diagnostics**. If you already customize tab titles or the right status, see [rendering options](CONFIGURATION.md#appearance) before enabling those features.
+
+For live status, [install tmux-agent-monitor and the agent hooks](https://github.com/shivamshivanshu/tmux-agent-monitor/blob/main/INSTALL.md#quickstart) on each host where you run agents. Then [enable the feed](FEED.md#agent-feed-v1) inside each local or SSH tmux attachment.
 
 For a local checkout, use the [direct loader](CONFIGURATION.md#local-checkout). The plugin manager keeps its own copy. To refresh all managed plugins, run `wezterm.plugin.update_all()` in the WezTerm debug overlay.
 

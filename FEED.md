@@ -4,7 +4,9 @@
 
 Agent Desk reads the [tmux-agent-monitor contract](https://github.com/shivamshivanshu/tmux-agent-monitor/blob/main/docs/agent-feed-v1.md). The publisher owns the schema and reference fixtures. The earlier Agent Desk draft is unsupported.
 
-Run one command in the monitor checkout **inside the tmux attachment you want to publish**. On a TPM install, use these paths.
+Install [tmux-agent-monitor](https://github.com/shivamshivanshu/tmux-agent-monitor/blob/main/INSTALL.md#quickstart) on each monitored host. Install the [hook plugin](https://github.com/shivamshivanshu/tmux-agent-monitor#install-the-hooks) in each CLI you use, including both Claude Code and Codex if you run both. The monitor can discover processes without hooks, but newly discovered agents stay IDLE until a status event arrives.
+
+Run one command **inside the tmux attachment you want to publish**. On a TPM install, use these paths.
 
 ~~~sh
 ~/.tmux/plugins/tmux-agent-monitor/bin/agent-monitor wezterm summary
